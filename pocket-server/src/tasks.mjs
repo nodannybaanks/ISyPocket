@@ -24,8 +24,8 @@ export class TaskError extends Error {
 }
 
 export class TaskService {
-  constructor({ identities, devices, planner, sender, vault = null, chatResponder = null, now = () => Date.now(), approvalTtlMs = 5 * 60_000, rateLimit = { max: 5, windowMs: 60_000 }, maxEvents = 5000, autoApproveReads = false, maxEventAgeMs = null }) {
-    Object.assign(this, { identities, devices, planner, sender, vault, chatResponder, now, approvalTtlMs, rateLimit, maxEvents, autoApproveReads, maxEventAgeMs });
+  constructor({ identities, devices, planner, sender, vault = null, chatResponder = null, imageAnalyzer = null, now = () => Date.now(), approvalTtlMs = 5 * 60_000, rateLimit = { max: 5, windowMs: 60_000 }, maxEvents = 5000, autoApproveReads = false, maxEventAgeMs = null }) {
+    Object.assign(this, { identities, devices, planner, sender, vault, chatResponder, imageAnalyzer, now, approvalTtlMs, rateLimit, maxEvents, autoApproveReads, maxEventAgeMs });
     this.tasks = new Map();
     this.seenEvents = new Map(); // eventId -> result
     this.inFlightEvents = new Map(); // eventId -> Promise<result>
@@ -124,6 +124,19 @@ export class TaskService {
         'Send “Create a note called Demo”. Review the plan in the app and approve once to get your receipt.',
       ].join("\n"));
       return { outcome: "introduced" };
+    }
+
+    // An image from a linked sender goes to FlowSight (read-only analysis), never to the planner.
+    if (msg.channel !== "app" && Array.isArray(msg.media) && msg.media.length) {
+      const images = msg.media.filter((m) => String(m.mimeType ?? "").startsWith("image/"));
+      if (this.imageAnalyzer && images.length) return this.#handleImage(identity, msg, images);
+      if (!String(msg.text ?? "").trim()) {
+        this.audit("media_ignored", { userId: identity.userId, reason: images.length ? "analyzer_off" : "not_image" });
+        await this.#notify(msg.chatId, images.length
+          ? "Recibí tu imagen, pero la lectura de imágenes está apagada en este servidor."
+          : "Recibí un archivo, pero por ahora solo leo imágenes.");
+        return { outcome: "media_ignored" };
+      }
     }
 
     // --- Vault RSA + YOLO flow (never stores or logs passphrases) ---
@@ -375,6 +388,58 @@ export class TaskService {
       await this.#notify(task.chatId, `${prefix}No se pudo completar. No se hizo nada.${suffix}`);
     }
     return this.view(task);
+  }
+
+  /**
+   * Read-only image analysis: one image per message, answered in the same chat.
+   * Nothing runs on the device and nothing is planned, so no approval is asked.
+   * The task keeps hashes and counts only, never the image, its URL or the text read from it.
+   */
+  async #handleImage(identity, msg, images) {
+    const task = {
+      id: randomUUID(),
+      ownerId: identity.userId,
+      deviceId: identity.deviceId,
+      chatId: msg.chatId,
+      channel: msg.channel ?? "iMessage",
+      request: images.length > 1 ? `Imagen (1 de ${images.length})` : "Imagen",
+      createdAt: this.now(),
+      steps: [{ at: this.now(), status: "received" }],
+      action: { kind: "image_analysis", detail: "FlowSight, solo lectura" },
+      approval: null,
+      evidence: null,
+      status: STATUS.running,
+      reason: null,
+    };
+    this.tasks.set(task.id, task);
+    this.#step(task, STATUS.running);
+    let result;
+    try {
+      result = await this.imageAnalyzer.analyze(images[0]);
+    } catch {
+      result = { ok: false, stage: "analyzer", code: "failed", text: "No pude leer la imagen. No se hizo nada más." };
+    }
+    if (!result?.ok) {
+      task.reason = `No se pudo leer la imagen (${result?.code ?? "failed"}).`;
+      this.#step(task, STATUS.failed);
+      this.audit("image_failed", { taskId: task.id, stage: result?.stage ?? "analyzer", code: result?.code ?? "failed" });
+      await this.#notify(msg.chatId, result?.text ?? "No pude leer la imagen.");
+      return { outcome: "image_failed", taskId: task.id, code: result?.code ?? "failed" };
+    }
+    const extra = images.length > 1 ? `\n(Leí la primera de ${images.length} imágenes. Manda una por mensaje.)` : "";
+    task.evidence = {
+      summary: `FlowSight leyó la imagen: ${result.facts?.ocrObserved ?? 0} líneas de texto, ${result.facts?.controls ?? 0} cajas de color.`,
+      receiptCode: result.receiptCode,
+      recordedAt: new Date(this.now()).toISOString(),
+      simulated: false,
+      imageSha256: result.imageSha256,
+      contentSha256: result.facts?.contentSha256 ?? null,
+      facts: result.facts,
+    };
+    this.#step(task, STATUS.completed);
+    this.audit("image_analyzed", { taskId: task.id, receiptCode: result.receiptCode });
+    await this.#notify(msg.chatId, `${result.text}${extra}`);
+    return { outcome: "image_analyzed", taskId: task.id, receiptCode: result.receiptCode };
   }
 
   /** Retry tasks that were approved while the device was offline. */

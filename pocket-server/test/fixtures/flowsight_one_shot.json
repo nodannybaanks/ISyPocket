@@ -1,0 +1,336 @@
+{
+ "artifacts": {
+  "controls": {
+   "controls": [
+    {
+     "association": "TEXT_INSIDE",
+     "association_candidates": [],
+     "association_reason": "contained_fragments=1",
+     "click_center": [
+      150,
+      185
+     ],
+     "external_label": "Total: 349.00 MXN",
+     "family": "blue",
+     "global_bbox": [
+      38,
+      158,
+      262,
+      212
+     ],
+     "has_inner_contrast": true,
+     "hex": "#3478f6",
+     "id": "W0",
+     "inside_panel": "P0",
+     "kind": "input-or-bar-box",
+     "ocr_ids": [
+      "O2"
+     ],
+     "size": [
+      224,
+      54
+     ],
+     "text": "Track package",
+     "text_confidence": 89.0,
+     "text_source": "OCR_OBSERVED"
+    }
+   ],
+   "shown": 1,
+   "total_detected": 1,
+   "truncated": 0
+  },
+  "layout": {
+   "h_dividers_global_y": [],
+   "panels": [
+    {
+     "area_pct": 100.0,
+     "bg_family": "very-dark",
+     "bg_hex": "#181a20",
+     "global_bbox": [
+      0,
+      0,
+      800,
+      450
+     ],
+     "id": "P0",
+     "luma": 26.1,
+     "position_hint": "main-pane",
+     "size": [
+      800,
+      450
+     ],
+     "std_luma": 22.6
+    }
+   ],
+   "total_panels_detected": 1,
+   "truncated": 0,
+   "v_dividers_global_x": []
+  },
+  "ocr": {
+   "confidence_scale": "zig_shape_0_100_uncalibrated (SIMD cosine - geometry penalties x100; NOT calibrated probability)",
+   "detail": "3 line(s) extracted via zig shape OCR; empty result does NOT prove absence of text",
+   "engine": "flowsight-ocr-zig/0.1",
+   "items": [
+    {
+     "bbox": [
+      41,
+      44,
+      300,
+      61
+     ],
+     "confidence": 92.8,
+     "confidence_scale": "zig_shape_0_100_uncalibrated (SIMD cosine - geometry penalties x100; NOT calibrated probability)",
+     "engine": "flowsight-ocr-zig/0.1",
+     "id": "O0",
+     "min_word_confidence": 86.1,
+     "source_frame": "shot.png:26bc6f0cb322",
+     "status": "OCR_OBSERVED",
+     "text": "Order #4821 confirmed"
+    },
+    {
+     "bbox": [
+      40,
+      94,
+      239,
+      111
+     ],
+     "confidence": 92.0,
+     "confidence_scale": "zig_shape_0_100_uncalibrated (SIMD cosine - geometry penalties x100; NOT calibrated probability)",
+     "engine": "flowsight-ocr-zig/0.1",
+     "id": "O1",
+     "min_word_confidence": 77.4,
+     "source_frame": "shot.png:26bc6f0cb322",
+     "status": "OCR_OBSERVED",
+     "text": "Total: 349.00 MXN"
+    },
+    {
+     "bbox": [
+      70,
+      176,
+      227,
+      198
+     ],
+     "confidence": 89.0,
+     "confidence_scale": "zig_shape_0_100_uncalibrated (SIMD cosine - geometry penalties x100; NOT calibrated probability)",
+     "engine": "flowsight-ocr-zig/0.1",
+     "id": "O2",
+     "min_word_confidence": 70.0,
+     "source_frame": "shot.png:26bc6f0cb322",
+     "status": "OCR_OBSERVED",
+     "text": "Track package"
+    }
+   ],
+   "lang": "eng",
+   "lines": [
+    {
+     "bbox": [
+      41,
+      44,
+      300,
+      61
+     ],
+     "confidence": 92.8,
+     "confidence_scale": "zig_shape_0_100_uncalibrated (SIMD cosine - geometry penalties x100; NOT calibrated probability)",
+     "engine": "flowsight-ocr-zig/0.1",
+     "id": "O0",
+     "min_word_confidence": 86.1,
+     "source_frame": "shot.png:26bc6f0cb322",
+     "status": "OCR_OBSERVED",
+     "text": "Order #4821 confirmed"
+    },
+    {
+     "bbox": [
+      40,
+      94,
+      239,
+      111
+     ],
+     "confidence": 92.0,
+     "confidence_scale": "zig_shape_0_100_uncalibrated (SIMD cosine - geometry penalties x100; NOT calibrated probability)",
+     "engine": "flowsight-ocr-zig/0.1",
+     "id": "O1",
+     "min_word_confidence": 77.4,
+     "source_frame": "shot.png:26bc6f0cb322",
+     "status": "OCR_OBSERVED",
+     "text": "Total: 349.00 MXN"
+    },
+    {
+     "bbox": [
+      70,
+      176,
+      227,
+      198
+     ],
+     "confidence": 89.0,
+     "confidence_scale": "zig_shape_0_100_uncalibrated (SIMD cosine - geometry penalties x100; NOT calibrated probability)",
+     "engine": "flowsight-ocr-zig/0.1",
+     "id": "O2",
+     "min_word_confidence": 70.0,
+     "source_frame": "shot.png:26bc6f0cb322",
+     "status": "OCR_OBSERVED",
+     "text": "Track package"
+    }
+   ],
+   "preprocessing": "serve_rgb_bt601",
+   "provenance": {
+    "atlas_sha256": "7c8b15402d38eaa6b6cd3b59e5bef3fa7ffbdea8675108928a7533240e000afc",
+    "atlas_templates": 6530,
+    "backend_requested": "zig",
+    "backend_used": "zig",
+    "binary_sha256": "4e3425a701fe14c5d67f265a31e77b09abb31750051afabe5227b7e57fff214c",
+    "engine": "flowsight-ocr-zig/0.1",
+    "lang": "eng",
+    "min_observed_conf": 60.0,
+    "preprocessing": "serve_rgb_bt601"
+   },
+   "source_frame": "shot.png:26bc6f0cb322",
+   "status": "OCR_OBSERVED"
+  },
+  "text_control_association": {
+   "ambiguities": [],
+   "unmatched_ocr_ids": [
+    "O0"
+   ]
+  },
+  "theme": {
+   "accent_colors": [
+    {
+     "family": "blue",
+     "hex": "#3878f8",
+     "pct": 2.8,
+     "rgb": [
+      56,
+      120,
+      248
+     ]
+    }
+   ],
+   "dark_pct": 96.2,
+   "dominant_surfaces": [
+    {
+     "family": "dark-blue",
+     "hex": "#181828",
+     "pct": 96.1,
+     "rgb": [
+      24,
+      24,
+      40
+     ]
+    },
+    {
+     "family": "blue",
+     "hex": "#3878f8",
+     "pct": 2.8,
+     "rgb": [
+      56,
+      120,
+      248
+     ]
+    },
+    {
+     "family": "near-white",
+     "hex": "#e8e8e8",
+     "pct": 0.2,
+     "rgb": [
+      232,
+      232,
+      232
+     ]
+    },
+    {
+     "family": "light-gray",
+     "hex": "#c8c8c8",
+     "pct": 0.2,
+     "rgb": [
+      200,
+      200,
+      200
+     ]
+    },
+    {
+     "family": "near-white",
+     "hex": "#f8f8f8",
+     "pct": 0.1,
+     "rgb": [
+      248,
+      248,
+      248
+     ]
+    }
+   ],
+   "light_pct": 0.7,
+   "mean_luma": 30.3,
+   "median_luma": 26.1,
+   "polarity": "dark"
+  },
+  "ui_map": {
+   "legend": "bg: .=dark space=light | dividers: - | + | text_band: = | control: [#] accent / [+] box",
+   "lines": [
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "..[++++++++++++]................................",
+    "..[++++++++++++]................................",
+    "..[++++++++++++]................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................",
+    "................................................"
+   ],
+   "size": [
+    48,
+    20
+   ]
+  }
+ },
+ "content_sha256": "e2f8f76049db55628e8ecbd8ba358a9e5c6240e98af2ec2aae88e89b9b9ca5c7",
+ "deterministic": true,
+ "full_size": [
+  800,
+  450
+ ],
+ "schema": "flowsight-screen-v1",
+ "scope": [
+  0,
+  0,
+  800,
+  450
+ ],
+ "source_name": "image.png",
+ "source_sha256": "26bc6f0cb3228caa9c253cb1efc6dfc5a60e4f446ea8252f0954dfb3bdc2071b",
+ "trace": [
+  {
+   "filter": "theme",
+   "params": {}
+  },
+  {
+   "filter": "layout",
+   "params": {}
+  },
+  {
+   "filter": "controls",
+   "params": {}
+  },
+  {
+   "filter": "ocr",
+   "params": {
+    "backend": "zig"
+   }
+  },
+  {
+   "filter": "ui_map",
+   "params": {}
+  }
+ ],
+ "vision_complement": []
+}

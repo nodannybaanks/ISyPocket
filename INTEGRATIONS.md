@@ -14,6 +14,12 @@
 
 El servidor valida la firma Standard Webhooks antes de procesar `message.received`. El servicio de tareas deduplica por ID de evento y el adaptador devuelve el resultado por el mismo chat. Consulta la [guía del servidor](pocket-server/SETUP_GUIDE.md) y la [documentación de Linq](https://docs.linqapp.com).
 
+### Imágenes por Linq con FlowSight
+
+Cuando un remitente vinculado manda una imagen, Linq la entrega como parte `media` con una URL firmada que vence en una hora. ISyPocket la descarga sin enviar la llave de Linq, solo desde `cdn.linqapp.com` o subdominios de `linqapp.com` (se cambia con `POCKET_LINQ_MEDIA_HOSTS`), solo si es PNG, JPG, WebP o GIF por su tipo declarado y por sus propios bytes, y con un límite de 8 MB. Después corre el preset `--one-shot --canonical --json` de FlowSight en una carpeta temporal privada que se borra al terminar, con la escalación a VLM apagada. FlowSight es de solo lectura y no hace clics. La respuesta llega al mismo chat y separa lo **medido** (tema, texto leído con OCR observado, cajas detectadas) de lo **inferido** (qué parece cada control, lecturas dudosas, zonas gráficas), con un recibo `FS-` tomado del `content_sha256` del reporte.
+
+Se activa con `POCKET_FLOWSIGHT_DIR` apuntando a una copia de FlowSight (y `POCKET_FLOWSIGHT_PYTHON` si hace falta). Sin esa variable, una imagen sin texto recibe un aviso de que la lectura está apagada. Los remitentes no vinculados no reciben respuesta y su imagen no se descarga. Se lee una imagen por mensaje, el texto que la acompaña no se planea como tarea, y HEIC aún no está soportado. El registro de auditoría y la vista de la app guardan hashes y conteos, nunca la URL ni el texto leído. FlowSight describe mejor capturas de pantalla que fotos.
+
 ## Modelos de lenguaje
 
 Configura `POCKET_OPENAI_MODEL`, `POCKET_OPENAI_BASE_URL` y `POCKET_OPENAI_API_KEY` para usar tu proveedor preferido. Las claves y el permiso de gasto de Nebius por sí solos ya no lo activan. El respaldo legado requiere también `POCKET_LEGACY_PROVIDER=nebius`.

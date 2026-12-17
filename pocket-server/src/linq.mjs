@@ -1,6 +1,7 @@
 // Linq iMessage adapter: webhook verification + inbound parsing + outbound sender interface.
 // Contract taken from docs.linqapp.com (Standard Webhooks, message.received). See INTEGRATIONS.md.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { parseMediaParts } from "./linq_media.mjs";
 
 export const MAX_SKEW_SECONDS = 5 * 60;
 
@@ -70,6 +71,8 @@ export function parseInbound(event) {
     chatId: String(data.chat?.id ?? data.chat_id ?? ""),
     sender: typeof sender === "string" ? sender : "",
     text,
+    // Attachments ({ id, url, mimeType, filename, sizeBytes }). The URL is presigned and short-lived; never log it.
+    media: parseMediaParts(parts),
     createdAt: event.created_at ?? null,
   };
 }

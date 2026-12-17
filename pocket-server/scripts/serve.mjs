@@ -19,6 +19,10 @@
 //   GITHUB_TOKEN          portable GitHub PAT for users without isymcp-hub (never printed)
 //   POCKET_GITHUB_REPO    default owner/repo for github_issues / github_create_issue
 //   POCKET_AUTO_APPROVE_READS=1  optional: auto-run read-only queries (writes always need approval)
+// Image reading over Linq (optional, read-only, off unless the folder is set):
+//   POCKET_FLOWSIGHT_DIR  path to a FlowSight checkout (needs flowsight_screen.py)
+//   POCKET_FLOWSIGHT_PYTHON  default python3
+//   POCKET_LINQ_MEDIA_HOSTS  comma list of hosts images may come from (default cdn.linqapp.com,.linqapp.com)
 import { randomBytes } from "node:crypto";
 import { RecordingSender, LinqSender } from "../src/linq.mjs";
 import { MockPlanner, NebiusPlanner } from "../src/planner.mjs";
@@ -34,6 +38,8 @@ import { AutonomousSandboxAgent } from "../src/agent.mjs";
 import { ConversationalResponder } from "../src/chat.mjs";
 import { resolveLlmProvider } from "../src/llm_provider.mjs";
 import { TaskService } from "../src/tasks.mjs";
+import { FlowSightRunner, LinqImageAnalyzer } from "../src/flowsight.mjs";
+import { parseHostList } from "../src/linq_media.mjs";
 import { createPocketServer } from "../src/server.mjs";
 import { loadLocalEnv } from "../src/env.mjs";
 import { trackShipmasUser } from "../src/shipmas.mjs";
@@ -193,6 +199,14 @@ const chatResponder = !mockOnly
     })
   : null;
 
+const flowSightRunner = env.POCKET_FLOWSIGHT_DIR
+  ? new FlowSightRunner({ dir: env.POCKET_FLOWSIGHT_DIR, python: env.POCKET_FLOWSIGHT_PYTHON || "python3" })
+  : null;
+if (flowSightRunner && !flowSightRunner.available()) console.error("POCKET_FLOWSIGHT_DIR has no flowsight_screen.py; image reading stays off.");
+const imageAnalyzer = flowSightRunner?.available()
+  ? new LinqImageAnalyzer({ runner: flowSightRunner, allowedHosts: parseHostList(env.POCKET_LINQ_MEDIA_HOSTS) })
+  : null;
+
 service = new TaskService({
   identities: new Map([[ownerHandle, { userId: "demo-user", deviceId: "demo-iphone" }]]),
   devices: new Map([["demo-iphone", device]]),
@@ -200,6 +214,7 @@ service = new TaskService({
   sender,
   vault,
   chatResponder,
+  imageAnalyzer,
   autoApproveReads,
   rateLimit: { max: 20, windowMs: 60_000 },
   maxEventAgeMs: 120_000,
@@ -284,7 +299,7 @@ server.listen(port, host, () => {
   const conInfo = consoles ? ` · consoles(${consoles.statusSync().backend}): [${consoles.statusSync().availableAgents.join(",") || "none"}]` : "";
   const shipmasLabel = !mockOnly && env.MS_INGEST_KEY ? "on (isypocket-933ae3)" : "off";
   const publicLabel = publicSandbox ? `on (bwrap, $${publicSandbox.ledger.limitUsd.toFixed(2)} cap)` : "off";
-  console.log(`ISyPocket server on http://${host}:${port} · messaging: ${messagingLabel} · planner: ${plannerLabel} · executor: ${executorLabel} · vault: ${vaultLabel} · shipmas: ${shipmasLabel} · public-sandbox: ${publicLabel}${conInfo}`);
+  console.log(`ISyPocket server on http://${host}:${port} · messaging: ${messagingLabel} · planner: ${plannerLabel} · executor: ${executorLabel} · vault: ${vaultLabel} · shipmas: ${shipmasLabel} · public-sandbox: ${publicLabel} · images: ${imageAnalyzer ? "FlowSight" : "off"}${conInfo}`);
   if (loaded.length) console.log(`Loaded from .linq.env: ${loaded.join(", ")}`);
   if (!env.POCKET_APP_TOKEN) console.log(`App token for this run: ${appToken}`);
   console.log(`ChatGPT Custom GPT OpenAPI: http://${host}:${port}/openapi.json`);
