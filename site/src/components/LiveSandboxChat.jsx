@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { APP_CHANGES, STARTER_TEMPLATES, changePrompt, templatePrompt } from "../data/starterTemplates";
+import { RECHECK_SECONDS } from "../lib/liveNotice";
 import { isHtmlFile } from "../lib/viewMode";
 import AppPreview from "./AppPreview";
 import DemoStart from "./DemoStart";
@@ -155,7 +156,7 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
 
   useEffect(() => {
     void loadStatus();
-    const interval = setInterval(loadStatus, 15_000);
+    const interval = setInterval(loadStatus, RECHECK_SECONDS * 1000);
     window.addEventListener("focus", loadStatus);
     return () => {
       clearInterval(interval);

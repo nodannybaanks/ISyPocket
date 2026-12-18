@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Copy, MessageCircle, PlayCircle, Smartphone, Terminal } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, Check, Copy, MessageCircle, PauseCircle, PlayCircle, Smartphone, Terminal, X } from "lucide-react";
+import { liveNoticeCopy, liveNoticeState } from "../lib/liveNotice";
 import { TEMPLATE_PATHS, templateFromPath } from "../data/starterTemplates";
 import LuxorPrimes from "./LuxorPrimes";
 import RecordedSandboxRun from "./RecordedSandboxRun";
@@ -11,6 +12,34 @@ const paths = [...TEMPLATE_PATHS, ...demoPaths];
 function currentPath() {
   const hash = window.location.hash.slice(1);
   return paths.includes(hash) ? hash : "";
+}
+
+// Where the live agent stands: paused (no date, what works meanwhile, how you'll know)
+// or back, when it returns while the page is open.
+function LiveNotice({ english, simple, chatState, examplesReady }) {
+  const [notice, setNotice] = useState(null);
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    setNotice((previous) => liveNoticeState(previous, chatState));
+  }, [chatState]);
+  useEffect(() => { if (notice === "paused") setDismissed(false); }, [notice]);
+  const copy = liveNoticeCopy(notice, { english, simple, examplesReady });
+  if (!copy || (notice === "back" && dismissed)) return null;
+  const t = (es, en) => english ? en : es;
+  const Icon = notice === "back" ? BellRing : PauseCircle;
+  return (
+    <aside className="live-notice" data-state={notice} role="status" aria-live="polite">
+      <Icon size={20} aria-hidden="true" />
+      <div>
+        <strong>{copy.title}</strong>
+        <p>{copy.body}</p>
+        {copy.when && <p className="live-notice-when">{copy.when}</p>}
+        {copy.action && <a href="#sandbox-chat">{copy.action}</a>}
+      </div>
+      {notice === "back" && <button type="button" className="live-notice-close" onClick={() => setDismissed(true)}
+        aria-label={t("Cerrar aviso", "Close notice")}><X size={16} /></button>}
+    </aside>
+  );
 }
 
 function MessagesGuide({ english }) {
@@ -137,6 +166,7 @@ export default function DemoStart({ english, simple = false, chatReady, checking
               : t("Pide una tarea, revisa el plan y aprueba una sola vez. El recibo te muestra qué se ejecutó.",
                 "Request a task, review the plan and approve once. Your receipt shows what ran.")}</p>
             <p className="demo-hint">{t("Puedes probar la web sin instalar la app.", "Try it in your browser. No app required.")}</p>
+            <LiveNotice english={english} simple={simple} chatState={chatState} examplesReady={luxor !== "offline"} />
             {simple && routeNav}
           </div>
           <div className="demo-choices">

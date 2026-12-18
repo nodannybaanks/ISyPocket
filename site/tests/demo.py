@@ -50,6 +50,7 @@ with sync_playwright() as pw:
     expect(routes).to_contain_text("Chat paused")
     expect(routes.locator("[data-state=paused]")).to_be_visible()
     expect(routes).to_contain_text("Live")
+    expect(page.locator(".live-notice")).to_contain_text("no return date yet")
     routes.get_by_text("Chat with the agent").click()
     expect(page.locator("#sandbox-chat").get_by_text("Retry connection")).to_be_visible()
     expect(page.locator(".sandbox-composer")).to_be_hidden()

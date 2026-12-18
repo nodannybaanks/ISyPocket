@@ -62,6 +62,11 @@ with sync_playwright() as pw:
     panel = page.locator("#plantilla-tareas")
     expect(panel).to_be_visible()
     expect(panel).to_contain_text("El agente en vivo está en pausa")
+    # v6: a clear notice says the live agent is paused, with no made-up date, and how you'll know it's back.
+    notice = page.locator(".live-notice")
+    expect(notice).to_have_attribute("data-state", "paused")
+    expect(notice).to_contain_text("Aún no tiene fecha de regreso")
+    expect(notice).to_contain_text("cada 15 segundos")
     expect(panel.get_by_text("Pedirle al agente que la haga")).to_have_count(0)
     frame = panel.locator(".app-preview iframe")
     assert frame.get_attribute("sandbox") == "allow-scripts"
@@ -142,8 +147,15 @@ with sync_playwright() as pw:
     expect(luxor.get_by_text("PKT-SIMPLE")).to_be_visible()
     assert len(posts) == 1 and posts[0]["approve"]
 
-    # Live chat: a template sends its prompt; the write still waits for one approval.
+    # The agent comes back while the page is open: the notice says so, without a reload.
     state["chat"] = True
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(notice).to_have_attribute("data-state", "back")
+    expect(notice).to_contain_text("El agente en vivo volvió")
+    notice.get_by_role("button", name="Cerrar aviso").click()
+    expect(page.locator(".live-notice")).to_have_count(0)
+
+    # Live chat: a template sends its prompt; the write still waits for one approval.
     page.goto(BASE + "?lang=es#plantilla-tareas", wait_until="networkidle")
     page.get_by_role("button", name="Pedirle al agente que la haga").click()
     approval = page.locator(".sandbox-approval")
@@ -187,6 +199,7 @@ with sync_playwright() as pw:
     fresh.goto(BASE + "?modo=simple&lang=en", wait_until="networkidle")
     expect(fresh.locator(".template-picker h2")).to_have_text("What do you want to make?")
     expect(fresh.locator("#plantilla-tareas")).to_contain_text("Before it creates the file, the agent asks for your OK.")
+    expect(fresh.locator(".live-notice")).to_have_count(0)  # live from the start: nothing to say
     check_width(fresh)
     fresh.close()
 
@@ -194,4 +207,4 @@ with sync_playwright() as pw:
     browser.close()
     print("Simple OK: template picker, 4 sandboxed examples, CSP, paused replay with approve/reject, change chips, "
           "download with CSP, live change chip, Luxor receipt behind details, "
-          "template prompt + one-time approval, mode toggle, ?modo and #api links")
+          "template prompt + one-time approval, mode toggle, ?modo and #api links, paused/back live notice")
