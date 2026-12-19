@@ -318,8 +318,8 @@ export default function App() {
                     <span className="fact-label">Servidores PocketMCP Hub</span>
                   </div>
                   <div className="fact-item">
-                    <span className="fact-value">43 / 43</span>
-                    <span className="fact-label">Pruebas de contrato en verde</span>
+                    <span className="fact-value">67</span>
+                    <span className="fact-label">Pruebas del servidor en verde</span>
                   </div>
                 </div>
               </div>

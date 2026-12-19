@@ -18,6 +18,7 @@ import { APP_CHANGES, STARTER_TEMPLATES, changePrompt, templatePrompt } from "..
 import { RECHECK_SECONDS } from "../lib/liveNotice";
 import { isHtmlFile } from "../lib/viewMode";
 import AppPreview from "./AppPreview";
+import InlineText from "../lib/InlineText";
 import DemoStart from "./DemoStart";
 import ScriptBlock, { randomId } from "./ScriptBlock";
 import TechDetails from "./TechDetails";
@@ -125,6 +126,7 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
   const [errorMsg, setErrorMsg] = useState("");
   const [openTrace, setOpenTrace] = useState({});
   const threadRef = useRef(null);
+  const approvalRef = useRef(null);
   const autoOpened = useRef(new Set());
 
   const healthRequest = useRef(null);
@@ -327,6 +329,14 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
 
   const budget = status?.budget;
   const isOnline = hostReady(status) && !statusError;
+  // Bring a new approval card into view: on small screens it can open below the fold.
+  const approvalId = approval?.id;
+  useEffect(() => {
+    if (!approvalId || !approvalRef.current) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    approvalRef.current.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [approvalId]);
+
   const secondsLeft = approval ? Math.max(0, Math.ceil((approval.expiresAt - now) / 1000)) : 0;
   const availability = checking ? "checking" : isOnline && !budget?.exhausted ? "online" : "offline";
   const blocked = !isOnline || sending || preflight || opening || Boolean(secondsLeft) || budget?.exhausted;
@@ -431,9 +441,10 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
                       </div>
                       <div className={`chat-bubble ${msg.role} ${msg.blockedByGuard ? "guarded" : ""}`}>
                         <div className="chat-text">{english && msg.blockedByGuard ? "The guard blocked this request before it reached the model."
+                          : msg.awaitingApproval && msg.receipt ? t("Hecho. El siguiente paso también necesita tu permiso, abajo.", "Done. The next step also needs your OK, below.")
                           : english && msg.awaitingApproval ? "Review and approve the next action below."
                           : english && msg.decision === "reject" ? "Approval denied."
-                          : msg.display ?? msg.content ?? t("Completado en /workspace.", "Finished in /workspace.")}</div>
+                          : msg.display ?? (msg.role === "assistant" && msg.content ? <InlineText text={msg.content} /> : msg.content) ?? t("Completado en /workspace.", "Finished in /workspace.")}</div>
                       </div>
 
                       {msg.receipt && (
@@ -510,7 +521,7 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
               </div>
 
               {approval && (
-                <div className="sandbox-approval" aria-label={t("Permiso de un solo uso", "One-time approval")}>
+                <div className="sandbox-approval" ref={approvalRef} aria-label={t("Permiso de un solo uso", "One-time approval")}>
                   <div className="sandbox-approval-head">
                     <strong>{approval.action.tool === "write" ? t("Escribir archivo", "Write file") : t("Ejecutar comando", "Run command")}</strong>
                     <span>{secondsLeft ? t(`Vence en ${secondsLeft} s`, `Expires in ${secondsLeft}s`) : t("Permiso vencido", "Approval expired")}</span>
@@ -650,15 +661,15 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
                 <ul className="invariant-list compact">
                   <li>
                     <CheckCircle2 size={15} />
-                    <span>{t("Linux bubblewrap (`--unshare-all`, PID/mount/net/IPC aislados)", "Linux Bubblewrap (`--unshare-all`, isolated PID/mount/net/IPC)")}</span>
+                    <span>{t("Linux bubblewrap (--unshare-all): PID, montajes, red e IPC aislados", "Linux Bubblewrap (--unshare-all): isolated PID, mounts, network and IPC")}</span>
                   </li>
                   <li>
                     <CheckCircle2 size={15} />
-                    <span>{t("Cero red saliente y cero acceso a localhost o `/home`", "No outbound network or access to host localhost or `/home`")}</span>
+                    <span>{t("Sin red saliente ni acceso a localhost o /home", "No outbound network and no access to localhost or /home")}</span>
                   </li>
                   <li>
                     <CheckCircle2 size={15} />
-                    <span>{t("Entorno limpio (`--clearenv`), límite de tiempo y cuota de escritura del agente", "Clean environment (`--clearenv`), time limit and agent write quota")}</span>
+                    <span>{t("Entorno limpio (--clearenv), límites de tiempo y memoria, y cuota de escritura del agente", "Clean environment (--clearenv), time and memory limits, and an agent write quota")}</span>
                   </li>
                   <li>
                     <CheckCircle2 size={15} />

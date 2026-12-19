@@ -280,8 +280,8 @@ export const LLM_PROVIDERS = [
     id: "adaption",
     tier: "Proveedor compatible con OpenAI",
     name: "Adaption Labs",
-    model: "qwen3.8-27b",
-    status: "Configuración disponible",
+    model: "qwen4-35b-a3b",
+    status: "En vivo en la demo pública",
     statusTone: "jade",
     baseUrl: "https://api.prod.adaptionlabs.ai/api/v1",
     accentHex: "#4CC79A",
@@ -289,11 +289,11 @@ export const LLM_PROVIDERS = [
     highlights: [
       "Soporte completo para reasoning_content en planner.mjs, chat.mjs y agent.mjs",
       "Configurado con POCKET_OPENAI_REASONING_EFFORT=low para respuesta veloz en iMessage",
-      "Suite completa verificada: 43/43 pruebas en verde (commit 95d5aa3)",
+      "Suite del servidor en verde: 67 pruebas (v7)",
     ],
     envSnippet: `POCKET_OPENAI_PROVIDER_NAME=adaption
 POCKET_OPENAI_BASE_URL=https://api.prod.adaptionlabs.ai/api/v1
-POCKET_OPENAI_MODEL=qwen3.8-27b
+POCKET_OPENAI_MODEL=qwen4-35b-a3b
 POCKET_OPENAI_REASONING_EFFORT=low
 POCKET_OPENAI_API_KEY=<tu-api-key>`,
   },
