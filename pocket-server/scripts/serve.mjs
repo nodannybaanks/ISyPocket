@@ -264,6 +264,8 @@ const publicSandbox = publicProxySecret
       limitUsd: Number(env.POCKET_PUBLIC_BUDGET_USD ?? 20),
       inputUsdPer1M: Number(env.POCKET_PUBLIC_INPUT_USD_PER_1M ?? 0.5),
       outputUsdPer1M: Number(env.POCKET_PUBLIC_OUTPUT_USD_PER_1M ?? 1.5),
+      ...(Number(env.POCKET_PUBLIC_MAX_TOKENS) > 0 ? { maxTokens: Number(env.POCKET_PUBLIC_MAX_TOKENS) } : {}),
+      ...(Number(env.POCKET_PUBLIC_LLM_TIMEOUT_MS) > 0 ? { timeoutMs: Number(env.POCKET_PUBLIC_LLM_TIMEOUT_MS) } : {}),
     })
   : null;
 

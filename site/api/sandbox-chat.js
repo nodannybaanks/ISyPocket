@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   const stream = !isQuickTunnel && req.headers.accept === "text/event-stream" && body.operation !== "file";
   const fwd = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "visitor").split(",")[0].trim();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 48_000);
+  const timer = setTimeout(() => controller.abort(), 57_000);
 
   try {
     const r = await fetch(`${upstream}/api/public/workbench`, {

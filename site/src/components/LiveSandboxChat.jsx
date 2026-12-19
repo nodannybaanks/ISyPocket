@@ -211,7 +211,8 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
           setStatus((prev) => (prev ? { ...prev, budget: data.budget } : prev));
         }
         if (["approval_expired", "approval_unavailable"].includes(data.error)) setApproval(null);
-        if ([502, 503, 504].includes(r.status)) {
+        // v7: "busy" means the agent is online but full right now, not paused.
+        if ([502, 503, 504].includes(r.status) && data.error !== "busy") {
           setStatusError(true);
           void loadStatus();
         }
@@ -221,11 +222,15 @@ export default function LiveSandboxChat({ english = false, simple = false }) {
           approval_expired: "This approval expired.",
           approval_unavailable: "This approval is no longer available.",
           rate_limited: "Too many requests. Please wait and try again.",
+          busy: "The agent is busy with other visitors. Try again in a few seconds.",
         }[data.error] ?? "The sandbox could not complete this request.") : data.message || `Error HTTP ${r.status}`);
         return;
       }
 
-      setApproval(data.approval ?? null);
+      // v7: count down from when this device got the approval, so a wrong clock can't block it.
+      setApproval(data.approval
+        ? { ...data.approval, expiresAt: Date.now() + Number(data.approval.expiresInMs ?? Math.max(0, data.approval.expiresAt - Date.now())) }
+        : null);
       const botId = randomId();
       setMessages((prev) => [
         ...prev,

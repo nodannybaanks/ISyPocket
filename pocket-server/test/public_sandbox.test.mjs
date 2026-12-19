@@ -8,6 +8,8 @@ import {
   BubblewrapWorkspace,
   PublicBudgetLedger,
   PublicSandboxService,
+  APPROVAL_TTL_MS,
+  TRUNCATED_REPLY_SUMMARY,
   detectPromptInjection,
   redactPublicOutput,
 } from "../src/public_sandbox.mjs";
@@ -253,12 +255,57 @@ test("Expired and rejected permissions never write files", async () => {
     const ask = () => svc.chat({ sessionId, message: "Crea demo.py" });
     const decide = (approval, decision) => svc.decide({ sessionId, approvalId: approval.id, decision });
     const expired = (await ask()).approval;
-    now += 60_000;
+    now += APPROVAL_TTL_MS;
     await assert.rejects(decide(expired, "approve"), { code: "approval_expired" });
     const rejected = (await ask()).approval;
     await decide(rejected, "reject");
     await assert.rejects(decide(rejected, "approve"), { code: "approval_unavailable" });
     assert.throws(() => svc.file({ sessionId, filePath: "demo.py" }), { code: "file_unavailable" });
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("v7: a cut-off model reply becomes a clear message, never raw JSON or a file", async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "isypocket-trunc-test-"));
+  try {
+    let seen = null;
+    const fetchImpl = async (_url, init) => {
+      seen = JSON.parse(init.body);
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [{ finish_reason: "length", message: { content: '{"tool":"write","path":"index.html","content":"<!DOCTYPE html><html><body>' } }],
+          usage: { prompt_tokens: 100, completion_tokens: 4096 },
+        }),
+      };
+    };
+    const svc = new PublicSandboxService({ baseRoot: tmp, budgetFile: null, apiKey: "k", model: "m", fetchImpl });
+    const out = await svc.chat({ sessionId: "c".repeat(32), message: "Hazme una lista de tareas" });
+    assert.equal(seen.max_tokens, 4096);
+    assert.equal(out.approval ?? null, null);
+    assert.equal(out.reply, TRUNCATED_REPLY_SUMMARY);
+    assert.doesNotMatch(out.reply, /"tool"/);
+    assert.throws(() => svc.file({ sessionId: "c".repeat(32), filePath: "index.html" }), { code: "file_unavailable" });
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("v7: approvals carry a relative expiry and a new message replaces a stale one", async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "isypocket-ttl-test-"));
+  try {
+    const svc = new PublicSandboxService({
+      baseRoot: tmp,
+      budgetFile: null,
+      stepRunner: async () => ({ tool: "write", path: "demo.py", content: "print(42)" }),
+    });
+    const sessionId = "d".repeat(32);
+    const first = (await svc.chat({ sessionId, message: "Crea demo.py" })).approval;
+    assert.equal(first.expiresInMs, APPROVAL_TTL_MS);
+    const second = (await svc.chat({ sessionId, message: "Crea demo.py otra vez" })).approval;
+    assert.notEqual(second.id, first.id);
+    await assert.rejects(svc.decide({ sessionId, approvalId: first.id, decision: "approve" }));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

@@ -761,7 +761,7 @@ export default function App() {
 
             <div className="quickstart-strip">
               <div className="quickstart-box">
-                <h4>1. Verificar contrato (43/43)</h4>
+                <h4>1. Verificar contrato (67 pruebas)</h4>
                 <p>Valida HMAC, deduplicación, aprobaciones, razonamiento y PocketMCP Hub.</p>
                 <pre className="code-block">
                   <code>cd pocket-server && npm test</code>

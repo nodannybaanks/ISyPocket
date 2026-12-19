@@ -33,7 +33,8 @@ export const DEFAULT_PUBLIC_BUDGET_FILE = fileURLToPath(new URL("../.public-budg
 export const DEFAULT_BWRAP_BIN = "/usr/bin/bwrap";
 
 const MAX_PROMPT_CHARS = 1200;
-const APPROVAL_TTL_MS = 60_000;
+// v7: 3 minutes, so a non-technical visitor has time to read a whole page before approving it.
+export const APPROVAL_TTL_MS = 180_000;
 const MAX_HISTORY_TURNS = 6;
 const MAX_READ_BYTES = 8 * 1024;
 const MAX_WRITE_BYTES = 32 * 1024;
@@ -42,6 +43,8 @@ const MAX_SESSION_FILES = 30;
 const MAX_SESSIONS = 80;
 const MAX_OUTPUT_CHARS = 3500;
 const DEFAULT_EXEC_TIMEOUT_MS = 8_000;
+export const TRUNCATED_REPLY_SUMMARY =
+  "La respuesta del agente quedó cortada antes de terminar, así que no se creó nada. Intenta de nuevo o pide algo más corto. / The agent's reply was cut off before it finished, so nothing was created. Try again or ask for something shorter.";
 
 // Prompt-injection / credential-exfiltration patterns blocked before calling the LLM
 const INJECTION_PATTERNS = [
@@ -302,7 +305,8 @@ export class BubblewrapWorkspace {
       "--setenv", "LC_ALL", "C.UTF-8",
       "/bin/bash",
       "-c",
-      `ulimit -t 6 -f 2048 -u 32 2>/dev/null || true; ${cmd}`,
+      // v7: also cap virtual memory at 1 GB so an approved command cannot exhaust the host.
+      `ulimit -t 6 -f 2048 -u 32 2>/dev/null || true; ulimit -v 1048576 2>/dev/null || true; ${cmd}`,
     ];
 
     return new Promise((resolve) => {
@@ -459,8 +463,9 @@ export class PublicSandboxService {
     providerName = "nebius",
     fetchImpl = fetch,
     maxSteps = 5,
-    timeoutMs = 22_000,
-    maxTokens = 768,
+    // v7: a full one-page app does not fit in 768 tokens; the reply was cut off and shown as raw JSON.
+    timeoutMs = 40_000,
+    maxTokens = 4096,
     maxConcurrent = 4,
     rateLimit = { max: 12, windowMs: 5 * 60_000 },
     now = () => Date.now(),
@@ -572,7 +577,8 @@ export class PublicSandboxService {
         throw new PublicSandboxError("llm_http_error", `Proveedor LLM respondió HTTP ${res.status}`, 502);
       }
       const data = await res.json();
-      const msgObj = data?.choices?.[0]?.message;
+      const choice = data?.choices?.[0];
+      const msgObj = choice?.message;
       const content = String(msgObj?.content ?? "").trim();
       const reasoning = String(msgObj?.reasoning_content ?? msgObj?.reasoning ?? "").trim();
       const parsed = extractBalancedJson(content) || extractBalancedJson(reasoning);
@@ -587,6 +593,10 @@ export class PublicSandboxService {
 
       if (parsed && typeof parsed.tool === "string") {
         return { step: parsed, usage };
+      }
+      // v7: never show a cut-off tool call as the agent's answer.
+      if (choice?.finish_reason === "length" || /^\s*(```(json)?\s*)?\{\s*"tool"/.test(content)) {
+        return { step: { tool: "done", summary: TRUNCATED_REPLY_SUMMARY, truncated: true }, usage };
       }
       // If model answered conversationally without JSON wrapper, treat it cleanly as `done`
       const fallbackText = content || "Completado en el sandbox aislado.";
@@ -661,9 +671,9 @@ export class PublicSandboxService {
     for (const [id, pending] of this.pending) {
       if (pending.approval.expiresAt <= this.now()) this.pending.delete(id);
     }
-    if (this.pending.has(sessionId)) {
-      throw new PublicSandboxError("approval_pending", "Resuelve el permiso pendiente antes de enviar otro mensaje.", 409);
-    }
+    // v7: a new message replaces an approval the visitor never saw (for example when the
+    // proxy timed out while the agent was still planning). Nothing was written or run for it.
+    this.pending.delete(sessionId);
     if (this.pending.size >= MAX_SESSIONS) {
       throw new PublicSandboxError("busy", "Hay demasiados permisos pendientes. Intenta en un minuto.", 503);
     }
@@ -788,6 +798,8 @@ export class PublicSandboxService {
         approval = {
           id: randomBytes(16).toString("hex"),
           expiresAt: this.now() + APPROVAL_TTL_MS,
+          // v7: the client counts down from this, not from its own clock.
+          expiresInMs: APPROVAL_TTL_MS,
           action,
         };
         const allowed = yield snapshot("La siguiente acción requiere tu aprobación.", approval);
